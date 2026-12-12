@@ -1,0 +1,98 @@
+# Builds the app for Windows, Mac (Apple silicon) and Linux, checks each build opens and reaches the game,
+# then publishes the three installers as a GitHub release. Start it by pushing a tag (git tag v1.0.1 &&
+# git push --tags; the tag must match the version in package.json), or from the Actions tab (Run workflow)
+# to build without publishing.
+#
+# The download page links to releases/latest/download/ASURAVA-<Windows.exe|Mac.dmg|Linux.AppImage>, so these
+# names must stay as they are.
+
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: windows-latest
+            file: ASURAVA-Windows.exe
+            app: dist/win-unpacked/ASURAVA.exe
+          - os: macos-latest            # Apple silicon
+            file: ASURAVA-Mac.dmg
+            app: dist/mac-arm64/ASURAVA.app/Contents/MacOS/ASURAVA
+          - os: ubuntu-latest
+            file: ASURAVA-Linux.AppImage
+            app: dist/linux-unpacked/asurava
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: The tag matches the app's version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+
+      - run: npm ci
+
+      - name: Fetch the game's sealed bundles from the server
+        run: node scripts/fetch-bundles.mjs
+
+      - name: Build
+        run: npx electron-builder --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Check the build opens and reaches the game
+        if: runner.os != 'Linux'
+        run: node test/smoke.mjs "${{ matrix.app }}"
+
+      - name: Check the build opens and reaches the game (Linux, on a virtual screen)
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum node test/smoke.mjs "${{ matrix.app }}"
+
+      - name: Keep the smoke test's screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ runner.os }}
+          path: smoke.png
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: dist/${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          pattern: ASURAVA-*
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          gh release create "$GITHUB_REF_NAME" out/ASURAVA-* \
+            --repo "$GITHUB_REPOSITORY" --title "ASURAVA $GITHUB_REF_NAME" --latest \
+            --notes "Download the one for your computer: ASURAVA-Windows.exe (Windows 10 or later), ASURAVA-Mac.dmg (Apple silicon Macs), ASURAVA-Linux.AppImage (64-bit Linux). The first time you open it, see https://asurava.onrender.com for the one-time step your computer asks for."
