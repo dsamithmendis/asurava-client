@@ -1,7 +1,7 @@
 # Builds the app for Windows, Mac (Apple silicon) and Linux, checks each build opens and reaches the game,
-# then publishes the three installers as a GitHub release. Start it by pushing a tag (git tag v1.0.1 &&
-# git push --tags; the tag must match the version in package.json), or from the Actions tab (Run workflow)
-# to build without publishing.
+# then publishes the three installers as a GitHub release named after the version in package.json (v1.0.1).
+# Start it from the Actions tab (release > Run workflow; untick "publish" to only build and check), or by
+# pushing a tag that matches the version (git tag v1.0.1 && git push --tags).
 #
 # The download page links to releases/latest/download/ASURAVA-<Windows.exe|Mac.dmg|Linux.AppImage>, so these
 # names must stay as they are.
@@ -12,6 +12,11 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a release (untick to only build and check)
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -79,9 +84,14 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish)
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: package.json
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -93,6 +103,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -la out
-          gh release create "$GITHUB_REF_NAME" out/ASURAVA-* \
-            --repo "$GITHUB_REPOSITORY" --title "ASURAVA $GITHUB_REF_NAME" --latest \
+          tag="v$(node -p "require('./package.json').version")"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::release $tag exists already: raise the version in package.json"; exit 1
+          fi
+          gh release create "$tag" out/ASURAVA-* --target "$GITHUB_SHA" \
+            --repo "$GITHUB_REPOSITORY" --title "ASURAVA $tag" --latest \
             --notes "Download the one for your computer: ASURAVA-Windows.exe (Windows 10 or later), ASURAVA-Mac.dmg (Apple silicon Macs), ASURAVA-Linux.AppImage (64-bit Linux). The first time you open it, see https://asurava.onrender.com for the one-time step your computer asks for."

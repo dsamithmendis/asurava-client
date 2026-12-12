@@ -42,11 +42,11 @@ server every time, so the app always plays the newest game and nobody has to upd
 
 ## Making a release
 
-1. Set the version in `package.json` (say `1.0.1`) and commit.
-2. `git tag v1.0.1 && git push origin main --tags`.
+1. Set the version in `package.json` (say `1.0.1`), commit and push.
+2. On GitHub: **Actions → release → Run workflow** (or push the tag `v1.0.1`).
 
 The workflow builds on GitHub's Windows, Mac and Linux machines, opens each build to check it, and publishes
-the release. The download links always point at the latest release.
+the release `v1.0.1` (it makes the tag). The download links always point at the latest release.
 
 Re-release when the game's content changes a lot (new bundle versions); until then the app fetches only the
 changed bundles from the server, which works, just with a longer first load.
