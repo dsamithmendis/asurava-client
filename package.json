@@ -1,7 +1,7 @@
 {
   "name": "asurava",
   "productName": "ASURAVA",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ASURAVA: the game's own app (Windows, Mac, Linux).",
   "author": "Samith Mendis <samithmendis.01@gmail.com>",
   "homepage": "https://asurava.onrender.com",
@@ -23,27 +23,78 @@
     "appId": "com.yakaworks.asurava",
     "productName": "ASURAVA",
     "copyright": "© Samith Mendis",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "splash.html", "package.json", "build/icon.png"],
-    "extraResources": [{ "from": "bundles", "to": "bundles", "filter": ["*.bin", "bundles.json"] }],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "splash.html",
+      "package.json",
+      "build/icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "bundles",
+        "to": "bundles",
+        "filter": [
+          "*.bin",
+          "bundles.json"
+        ]
+      }
+    ],
     "afterPack": "scripts/after-pack.cjs",
     "mac": {
-      "target": [{ "target": "dmg", "arch": ["arm64"] }],
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
       "category": "public.app-category.games",
       "identity": null,
       "artifactName": "ASURAVA-Mac.${ext}"
     },
-    "dmg": { "title": "ASURAVA" },
+    "dmg": {
+      "title": "ASURAVA"
+    },
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "artifactName": "ASURAVA-Windows.${ext}"
     },
-    "nsis": { "oneClick": true, "perMachine": false, "shortcutName": "ASURAVA" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "ASURAVA"
+    },
     "linux": {
-      "target": [{ "target": "AppImage", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "category": "Game",
       "artifactName": "ASURAVA-Linux.${ext}"
     },
-    "publish": [{ "provider": "github", "owner": "dsamithmendis", "repo": "asurava-client", "releaseType": "release" }]
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "dsamithmendis",
+        "repo": "asurava-client",
+        "releaseType": "release"
+      }
+    ]
   }
 }
