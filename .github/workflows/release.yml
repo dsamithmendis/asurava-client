@@ -17,6 +17,10 @@ on:
         description: Publish a release (untick to only build and check)
         type: boolean
         default: true
+      draft_copy:
+        description: Also put the zipped Mac app on a draft (unpublished) release, for installing it on a Mac of our own
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -88,6 +92,15 @@ jobs:
           name: app-Mac.zip
           path: dist/app-Mac.zip
           if-no-files-found: error
+
+      - name: Put the zipped Mac app on a draft release (seen only by the repository's owners)
+        if: runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.draft_copy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_id }}" dist/app-Mac.zip --draft --target "$GITHUB_SHA" \
+            --repo "$GITHUB_REPOSITORY" --title "Mac app build ${{ github.run_id }} (draft)" \
+            --notes "A build for installing directly; not a release. Delete it once used."
 
       - uses: actions/upload-artifact@v4
         with:
